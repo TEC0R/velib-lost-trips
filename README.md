@@ -13,6 +13,9 @@ This project treats the operator as a client. The question is: **which stations
 should the rebalancing teams refill or empty before the morning peak, and how many
 trips would that save?** The answer goes from raw data to a daily rebalancing list.
 
+The [scoping note](docs/scoping-note.md) defines the two metrics, lost trips at empty
+stations and detours at full ones, with their scope and limits.
+
 ## Where the data comes from
 
 The Velib' Metropole open-data feed (GBFS) gives the present state of every station:
