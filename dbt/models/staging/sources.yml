@@ -20,7 +20,6 @@ sources:
         config:
           freshness:
             warn_after: {count: 15, period: minute}
-            error_after: {count: 1, period: hour}
         columns:
           - name: station_id
             description: Station identifier in the feed (joins station_information).
@@ -38,17 +37,10 @@ sources:
             description: Same value as num_docks_available, in the feed's camelCase duplicate.
           - name: is_installed
             description: 1 if the station is installed, 0 otherwise.
-            data_tests: &flag_0_1
-              - accepted_values:
-                  arguments:
-                    values: [0, 1]
-                    quote: false
           - name: is_renting
             description: 1 if the station rents bikes, 0 otherwise.
-            data_tests: *flag_0_1
           - name: is_returning
             description: 1 if the station accepts returns, 0 otherwise.
-            data_tests: *flag_0_1
           - name: last_reported
             description: Epoch seconds of the station's last report (station clock, can be years old).
           - name: station_opening_hours
@@ -65,7 +57,6 @@ sources:
         config:
           freshness:
             warn_after: {count: 26, period: hour}
-            error_after: {count: 50, period: hour}
         columns:
           - name: station_id
             description: Station identifier in the feed.

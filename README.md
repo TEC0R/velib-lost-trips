@@ -76,7 +76,7 @@ than a fake snapshot.
 
 The dbt project in [dbt/](dbt/) reads the Parquet files under `raw/` in place, through
 DuckDB: there is no load step. Its sources check freshness on `fetched_at`
-(`station_status` warns after 15 minutes, errors after 1 hour).
+(`station_status` warns after 15 minutes; freshness only warns, it never errors).
 
 ```bash
 git pull                                   # fetch the latest snapshots (about 7 MB a day)
@@ -85,29 +85,80 @@ uv pip install --python .venv/bin/python -r dbt/requirements.txt
 cd dbt                                     # dbt finds profiles.yml here
 ../.venv/bin/dbt debug
 ../.venv/bin/dbt source freshness
-../.venv/bin/dbt test --select source:velib       # source checks: flags are 0 or 1
 ../.venv/bin/dbt build --select stg_station_status  # builds the staging view and runs its tests
 ```
+
+Where the checks sit: sources (`dbt/models/staging/sources.yml`) hold freshness only; the
+type and value tests live on the staging models. Every test warns and never fails the
+build (severity is set on each test, see "Reusable data tests"): read the warnings in the
+dbt output, in the `WARN` lines and in the final summary of `dbt build`
+(`Done. PASS=… WARN=… ERROR=…`).
 
 `stg_station_status` is the staging view of `velib.station_status`: one row per station
 per snapshot, renamed and cast, nothing filtered. Its tests are described in
 `dbt/models/staging/schema.yml`; the check that a station exists in `station_information`
-only warns, because a station opened during the day appears there at the next daily
-snapshot.
+warns on an orphan, which is expected for a few hours because a station opened during the
+day appears there at the next daily snapshot. The three flags (`is_installed`,
+`is_renting`, `is_returning`) are cast strictly: only 0 and 1 become false and true, any
+other value becomes null and the `not_null` test warns.
+
+### Staging model structure
+
+Every staging model has two parts: a `source` CTE that forces the types, and a final select
+that is the staged step itself. The `source` CTE reads `{{ source(...) }}` with one explicit
+`cast` per column (the type the source has, so no value changes), never `select *`. The
+final select does the renames, the strict casts and the derived columns, reads from
+`source`, and no trailing CTE only repeats the fields.
+
+```sql
+with source as (
+    select
+        cast(station_id as bigint) as station_id,
+        cast(fetched_at as timestamptz) as fetched_at,
+        ...
+    from {{ source('velib', 'station_status') }}
+)
+
+select
+    station_id,
+    stationCode as station_code,
+    ...
+from source
+```
 
 The DuckDB database (`dbt/velib.duckdb`) is local and ignored by git.
 
 Each layer lands in its own schema: `staging`, `intermediate` and `marts`, set in
-[dbt/dbt_project.yml](dbt/dbt_project.yml). The descriptions, columns and tests of each
-layer's models live in that layer's `schema.yml`.
+[dbt/dbt_project.yml](dbt/dbt_project.yml). Rule: `dbt_project.yml` is the skeleton only
+(paths, layers and the `+schema` each layer lands in); materializations, other configs,
+descriptions, columns and tests live in that layer's `schema.yml` (and in the test files).
+
+## Reusable data tests
+
+The project's generic tests live in [dbt/tests/generic/](dbt/tests/generic/) and are
+described in [dbt/tests/generic/_generic_tests.yml](dbt/tests/generic/_generic_tests.yml)
+(what each checks, its arguments, a usage line; they also show in `dbt docs`). Before
+writing a test inline in a properties file, reuse one of them or add a new generic test
+there, with its entry in that file. `zero_or_one` is in the glossary and not used for now.
+
+Rule: tests warn and never fail the build. Severity is set in each generic test definition
+(`{{ config(severity='warn') }}` inside the `{% test %}` block), in each singular test file,
+and on each use of a built-in test (`not_null`, `unique`, `relationships`,
+`accepted_values`) with `config:` then `severity: warn` in the `schema.yml`. Not in
+`dbt_project.yml`. Read the warnings in the dbt output: the `WARN` lines and the final
+summary of `dbt build`.
+
+Naming: a generic test is named after what the column must be, like dbt's `not_null`
+(`zero_or_one`, `not_negative`); a singular test (`dbt/tests/*.sql`) says the rule it checks
+in plain words (`bike_types_add_up_to_total`).
 
 ## What comes next
 
 1. An Airflow DAG: load the snapshots incrementally, add the weather, then refresh
    the dbt models.
 2. dbt models in layers (staging, intermediate, marts), with tests, unit tests and
-   contracts, run on DuckDB and BigQuery. The project and its sources exist; the
-   models come next.
+   contracts, run on DuckDB and BigQuery. The project, its sources and the
+   first staging model exist; the intermediate and marts models come next.
 3. Volume handling: about 440,000 rows a day, partitions, incremental models, bytes
    scanned measured.
 4. A semantic layer: the "empty station at peak hour" rate defined once.

@@ -1,0 +1,46 @@
+version: 2
+
+# Glossary of the project's generic tests (dbt/tests/generic/). Before writing a test inline
+# in a properties file, reuse one of these or add a new one here, with its entry below.
+# This file is the single source of truth for what each test checks; the SQL files only point here.
+# dbt registers a generic test as the macro `test_<name>`: that is the name used below.
+# Naming: a generic test is named after what the column must be, like dbt's `not_null`
+# (`zero_or_one`, `not_negative`); a singular test (dbt/tests/*.sql) says the rule it checks in
+# plain words (`bike_types_add_up_to_total`).
+# Severity: every test warns and never fails the build. A generic test sets it in its own
+# definition (`{{ config(severity='warn') }}` inside the `{% test %}` block), so it warns
+# wherever it is used; a singular test sets it in its file; a built-in test (not_null, unique,
+# relationships, accepted_values) gets `config:` then `severity: warn` on each use in schema.yml.
+# Nothing is set in dbt/dbt_project.yml (skeleton only).
+# Warnings are read in the dbt output: the WARN lines and the final summary of `dbt build`.
+# Where the tests sit: sources hold freshness only; the type and value tests live on the
+# staging models (dbt/models/staging/schema.yml).
+# No `arguments:` block: dbt 1.12.8 warns that it does not match the jinja definition of a
+# `{% test %}` block, so the arguments are named in each description.
+
+macros:
+  - name: test_zero_or_one
+    description: >
+      Warns for each row where the column holds a value other than 0 or 1.
+      NULL passes (like accepted_values); add not_null to forbid it.
+      Works on integer columns, no quoting.
+      Arguments: none besides the column.
+      Not used for now: the flags are checked in staging by a strict cast plus not_null.
+      Kept as a reusable test for a column that must hold 0 or 1.
+      Usage: under the column, `data_tests:` then a list item `- zero_or_one`.
+
+  - name: test_not_negative
+    description: >
+      Warns for each row where the column is below zero.
+      NULL passes; add not_null to forbid it.
+      Arguments: none besides the column.
+      Usage: under the column, `data_tests:` then a list item `- not_negative`.
+
+  - name: test_unique_combination_of_columns
+    description: >
+      Warns for each combination of the given columns that appears more than once.
+      Tests a grain on its own columns; dbt's built-in unique takes a single column.
+      Arguments: `combination_of_columns`, the list of columns that make the grain, for example
+      `[station_id, fetched_at]`.
+      Usage, at model level: `data_tests:` then a list item `- unique_combination_of_columns:`
+      with `arguments:` and `combination_of_columns: [station_id, fetched_at]` under it.
