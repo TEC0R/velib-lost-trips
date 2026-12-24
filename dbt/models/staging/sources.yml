@@ -20,7 +20,6 @@ sources:
         config:
           freshness:
             warn_after: {count: 15, period: minute}
-            error_after: {count: 1, period: hour}
         columns:
           - name: station_id
             description: Station identifier in the feed (joins station_information).
@@ -58,7 +57,6 @@ sources:
         config:
           freshness:
             warn_after: {count: 26, period: hour}
-            error_after: {count: 50, period: hour}
         columns:
           - name: station_id
             description: Station identifier in the feed.

@@ -9,13 +9,13 @@ macro-paths: ["macros"]
 
 clean-targets: ["target", "dbt_packages"]
 
-# Where each layer lands in the database. Model descriptions, columns and tests live in
-# one schema.yml per layer folder (models/<layer>/schema.yml), not here.
+# Skeleton only: the paths above, the layers and the schema each layer lands in. Materializations,
+# other configs, descriptions, columns and tests live in the schema.yml of each layer folder
+# (models/<layer>/schema.yml) and in the test files, not here.
 models:
   velib_lost_trips:
     staging:
       +schema: staging
-      +materialized: view
     intermediate:
       +schema: intermediate
     marts:
