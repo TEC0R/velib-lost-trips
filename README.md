@@ -89,6 +89,10 @@ cd dbt                                     # dbt finds profiles.yml here
 
 The DuckDB database (`dbt/velib.duckdb`) is local and ignored by git.
 
+Each layer lands in its own schema: `staging`, `intermediate` and `marts`, set in
+[dbt/dbt_project.yml](dbt/dbt_project.yml). The descriptions, columns and tests of each
+layer's models live in that layer's `schema.yml`.
+
 ## What comes next
 
 1. An Airflow DAG: load the snapshots incrementally, add the weather, then refresh
