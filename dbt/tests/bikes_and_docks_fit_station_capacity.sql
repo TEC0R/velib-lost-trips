@@ -1,4 +1,3 @@
--- Severity (warn) is set in _singular_tests.yml.
 -- Bikes plus free docks of a station should not exceed its capacity (docks, available or
 -- not). A station that does has a capacity below bikes plus free docks, cause not
 -- separated, so the capacity is not a safe bound for it. One row per such station, over the

@@ -1,12 +1,10 @@
 name: collect
 
 # One Velib' snapshot every 5 minutes, station descriptions once a day.
-# An external scheduler (cron-job.org) calls workflow_dispatch every 5 minutes
-# (station_status) and daily (station_information): this is the trigger that
-# works. The GitHub cron lines below are kept but had not fired as of
-# 2026-12-24 (0 schedule runs, 17 manual runs), so they are not a backup.
-# If both ever fire close together, the guard step skips the second
-# station_status snapshot (station_information has no guard).
+# An external scheduler (cron-job.org) calls workflow_dispatch: this is the
+# trigger that works. The GitHub cron lines below have never fired, so they are
+# not a backup. If both ever fire close together, the guard step skips the
+# second station_status snapshot.
 on:
   schedule:
     - cron: "*/5 * * * *"  # station_status
@@ -43,8 +41,7 @@ jobs:
             .github
 
       # If the two triggers (external scheduler and GitHub cron) ever fire
-      # minutes apart (the cron had not fired as of 2026-12-24), this keeps
-      # one snapshot.
+      # minutes apart, this keeps one snapshot.
       # Skip station_status when the last commit on main is a station_status
       # snapshot less than 3 minutes old.
       - name: Skip if a snapshot was taken less than 3 minutes ago

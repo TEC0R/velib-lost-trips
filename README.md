@@ -48,11 +48,10 @@ A GitHub Actions workflow ([collect.yml](.github/workflows/collect.yml)) runs
 
 An external scheduler ([cron-job.org](https://cron-job.org)) starts both feeds by calling
 the workflow's `workflow_dispatch` API. The workflow also declares GitHub cron lines, but
-GitHub's scheduler has not fired one since the repo was created (on 2026-12-24: 0
-`schedule` runs, 17 manual runs), so they are not a working backup. If both ever fire
-close together, a guard skips any `station_status` snapshot taken less than 3 minutes
-after the previous one, so there are no duplicate snapshots. `station_information` has
-no guard.
+they have never fired, so they are not a working backup. If both ever fire close
+together, a guard skips any `station_status` snapshot taken less than 3 minutes after
+the previous one, so there are no duplicate snapshots. `station_information` has no
+guard.
 
 A second workflow, [watchdog.yml](.github/workflows/watchdog.yml), runs every 30 minutes
 (at :11 and :41). It reads the commits of `main` through the GitHub API (no download of
