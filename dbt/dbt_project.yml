@@ -1,0 +1,20 @@
+name: velib_lost_trips
+version: "0.1.0"
+config-version: 2
+profile: velib_lost_trips
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets: ["target", "dbt_packages"]
+
+# Layers: staging cleans one source table each, intermediate joins and computes,
+# marts hold what the dashboard and the rebalancing list read. Materializations
+# for intermediate and marts are decided with their first models (volume).
+models:
+  velib_lost_trips:
+    staging:
+      +materialized: view
+    intermediate: {}
+    marts: {}

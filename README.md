@@ -72,12 +72,30 @@ Known limits: a trigger can be late or missed, so small gaps are expected (two
 snapshots are between 3 and about 8 minutes apart); a failed run writes nothing rather
 than a fake snapshot.
 
+## Run dbt locally
+
+The dbt project in [dbt/](dbt/) reads the Parquet files under `raw/` in place, through
+DuckDB: there is no load step. Its sources check freshness on `fetched_at`
+(`station_status` warns after 15 minutes, errors after 1 hour).
+
+```bash
+git pull                                   # fetch the latest snapshots (about 7 MB a day)
+uv venv .venv --python 3.12
+uv pip install --python .venv/bin/python -r dbt/requirements.txt
+cd dbt                                     # dbt finds profiles.yml here
+../.venv/bin/dbt debug
+../.venv/bin/dbt source freshness
+```
+
+The DuckDB database (`dbt/velib.duckdb`) is local and ignored by git.
+
 ## What comes next
 
 1. An Airflow DAG: load the snapshots incrementally, add the weather, then refresh
    the dbt models.
-2. A dbt project in layers (staging, intermediate, marts), with tests, unit tests and
-   contracts, run on DuckDB and BigQuery.
+2. dbt models in layers (staging, intermediate, marts), with tests, unit tests and
+   contracts, run on DuckDB and BigQuery. The project and its sources exist; the
+   models come next.
 3. Volume handling: about 440,000 rows a day, partitions, incremental models, bytes
    scanned measured.
 4. A semantic layer: the "empty station at peak hour" rate defined once.
