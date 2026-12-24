@@ -1,0 +1,54 @@
+name: watchdog
+
+# Fails when the last station_status snapshot on main is too old, so that
+# GitHub's failed-run e-mail reaches the owner when the collector's trigger stops.
+# Every 30 minutes, at :11 and :41 (off :00/:30, when GitHub's cron is busiest).
+# Run it by hand with max_age_minutes=0 to force a red run.
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_age_minutes:
+        description: "Fail when the last snapshot is older than this many minutes"
+        type: string
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MAX_AGE_MIN: ${{ inputs.max_age_minutes || '20' }}
+    steps:
+      # The API returns commit metadata only: no checkout, so raw/ (about 7 MB
+      # a day) is never downloaded. 100 commits is about 8 hours of snapshots.
+      # station_information commits (daily) are ignored by the subject filter.
+      - name: Fail if the last station_status snapshot is too old
+        run: |
+          case "$MAX_AGE_MIN" in
+            ''|*[!0-9]*) echo "::error::max_age_minutes must be a whole number, got '$MAX_AGE_MIN'"; exit 2 ;;
+          esac
+          # Force base 10: bash reads a leading 0 (08) as octal.
+          MAX_AGE_MIN=$((10#$MAX_AGE_MIN))
+          last=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&per_page=100" --jq '
+            [.[] | select(.commit.message | startswith("data: station_status"))][0]
+            | select(. != null)
+            | [(now - (.commit.committer.date | fromdateiso8601) | floor),
+               .commit.committer.date,
+               (.commit.message | split("\n")[0])]
+            | @tsv')
+          if [ -z "$last" ]; then
+            echo "::error::No 'data: station_status' commit in the last 100 commits of main: the feed is stale."
+            exit 1
+          fi
+          IFS=$'\t' read -r age committed subject <<< "$last"
+          echo "Last snapshot: '$subject', committed $committed UTC, ${age}s ago (limit ${MAX_AGE_MIN} min)."
+          if [ "$age" -gt $(( MAX_AGE_MIN * 60 )) ]; then
+            echo "::error::Stale feed: last station_status commit is $(( age / 60 )) min old (limit ${MAX_AGE_MIN} min). Last: '$subject', committed $committed UTC. Check the cron-job.org job and the collect runs."
+            exit 1
+          fi

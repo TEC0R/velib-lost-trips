@@ -41,12 +41,29 @@ A GitHub Actions workflow ([collect.yml](.github/workflows/collect.yml)) runs
 | Feed | When | What one run writes |
 |---|---|---|
 | `station_status` | every 5 minutes | one Parquet file, one row per station (about 1,500 rows, 24 KB) |
-| `station_information` | once a day, 03:17 UTC | one Parquet file: name, position, capacity |
+| `station_information` | once a day, 04:17 Europe/Paris (03:17 UTC in winter, 02:17 UTC in summer) | one Parquet file: name, position, capacity |
 
-Two triggers start `station_status`: an external scheduler that calls the workflow's
-`workflow_dispatch` API every 5 minutes, and GitHub's own cron as a backup. When both
-fire close together, a guard skips any snapshot taken less than 3 minutes after the
-previous one, so there are no duplicates.
+An external scheduler ([cron-job.org](https://cron-job.org)) starts both feeds by calling
+the workflow's `workflow_dispatch` API. The workflow also declares GitHub cron lines, but
+GitHub's scheduler has not fired one since the repo was created (on 2026-12-24: 0
+`schedule` runs, 17 manual runs), so they are not a working backup. If both ever fire
+close together, a guard skips any `station_status` snapshot taken less than 3 minutes
+after the previous one, so there are no duplicate snapshots. `station_information` has
+no guard.
+
+A second workflow, [watchdog.yml](.github/workflows/watchdog.yml), runs every 30 minutes
+(at :11 and :41). It reads the commits of `main` through the GitHub API (no download of
+`raw/`) and fails when the last `data: station_status` commit is more than 20 minutes
+old. GitHub's failed-run e-mail then alerts the owner, if the notification settings send
+it. Its limit: it relies on GitHub's cron, which has not fired yet in this repo. It
+protects only once its own schedule has actually run, and it cannot alert if GitHub
+Actions itself is down. Check that protection is live with
+`gh run list --workflow watchdog.yml --event schedule`: a `success` line about every 30
+minutes means it is. A single red run can be a delayed trigger (a gap of 1,613 s between
+two snapshots has happened in normal running): act on two red runs in a row.
+
+Test it by hand: Actions tab, `watchdog`, Run workflow, set max age to `0`. The run turns
+red with the age and the last snapshot in its log.
 
 Files are partitioned by UTC day:
 
