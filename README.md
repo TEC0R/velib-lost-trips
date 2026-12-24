@@ -43,6 +43,11 @@ A GitHub Actions workflow ([collect.yml](.github/workflows/collect.yml)) runs
 | `station_status` | every 5 minutes | one Parquet file, one row per station (about 1,500 rows, 24 KB) |
 | `station_information` | once a day, 03:17 UTC | one Parquet file: name, position, capacity |
 
+Two triggers start `station_status`: an external scheduler that calls the workflow's
+`workflow_dispatch` API every 5 minutes, and GitHub's own cron as a backup. When both
+fire close together, a guard skips any snapshot taken less than 3 minutes after the
+previous one, so there are no duplicates.
+
 Files are partitioned by UTC day:
 
 ```
@@ -63,8 +68,9 @@ group by date
 order by date;
 ```
 
-Known limits: GitHub may delay or skip scheduled runs, so gaps are expected; a failed
-run writes nothing rather than a fake snapshot.
+Known limits: a trigger can be late or missed, so small gaps are expected (two
+snapshots are between 3 and about 8 minutes apart); a failed run writes nothing rather
+than a fake snapshot.
 
 ## What comes next
 
