@@ -7,3 +7,7 @@ velib_lost_trips:
       type: duckdb
       path: velib.duckdb
       threads: 4
+      # Same session time zone on every machine: Paris is the business zone (days and peaks).
+      # Stored values stay UTC instants (timestamptz); only display and implicit local casts change.
+      settings:
+        TimeZone: Europe/Paris

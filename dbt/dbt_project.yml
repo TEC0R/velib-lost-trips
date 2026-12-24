@@ -9,9 +9,14 @@ macro-paths: ["macros"]
 
 clean-targets: ["target", "dbt_packages"]
 
-# Skeleton only: the paths above, the layers and the schema each layer lands in. Materializations,
-# other configs, descriptions, columns and tests live in the schema.yml of each layer folder
-# (models/<layer>/schema.yml) and in the test files, not here.
+# Tool settings. Partial parse is off because dbt 1.12.8 drops the severity that the singular
+# tests get in tests/_singular_tests.yml when it reuses its cache after a .sql edit.
+flags:
+  partial_parse: false
+
+# Skeleton: the paths above, the layers and the schema each layer lands in. Materializations,
+# other configs, descriptions, columns and tests (severity included) live in the schema.yml of
+# each layer folder (models/<layer>/schema.yml) and in the test properties .yml, never in a .sql.
 models:
   velib_lost_trips:
     staging:
