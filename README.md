@@ -91,6 +91,8 @@ than a fake snapshot.
 
 ## Run dbt locally
 
+The rules every dbt change follows are in [.claude/rules/dbt.md](.claude/rules/dbt.md).
+
 The dbt project in [dbt/](dbt/) reads the Parquet files under `raw/` in place, through
 DuckDB: there is no load step. Its sources check freshness on `fetched_at`
 (`station_status` warns after 15 minutes; freshness only warns, it never errors).
