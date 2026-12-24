@@ -7,11 +7,11 @@ version: 2
 # Naming: a generic test is named after what the column must be, like dbt's `not_null`
 # (`zero_or_one`, `not_negative`); a singular test (dbt/tests/*.sql) says the rule it checks in
 # plain words (`bike_types_add_up_to_total`).
-# Severity: every test warns and never fails the build. A generic test sets it in its own
-# definition (`{{ config(severity='warn') }}` inside the `{% test %}` block), so it warns
-# wherever it is used; a singular test sets it in its file; a built-in test (not_null, unique,
-# relationships, accepted_values) gets `config:` then `severity: warn` on each use in schema.yml.
-# Nothing is set in dbt/dbt_project.yml (skeleton only).
+# Severity: every test warns and never fails the build. No `{{ config(...) }}` in any .sql file:
+# a generic test (like a built-in one: not_null, unique, relationships, accepted_values) gets
+# `config:` then `severity: warn` on each use in schema.yml, and a use without it errors; a
+# singular test is declared in dbt/tests/_singular_tests.yml with `config:` then `severity: warn`.
+# Nothing is set in dbt/dbt_project.yml (skeleton and tool settings only).
 # Warnings are read in the dbt output: the WARN lines and the final summary of `dbt build`.
 # Where the tests sit: sources hold freshness only; the type and value tests live on the
 # staging models (dbt/models/staging/schema.yml).
@@ -27,14 +27,14 @@ macros:
       Arguments: none besides the column.
       Not used for now: the flags are checked in staging by a strict cast plus not_null.
       Kept as a reusable test for a column that must hold 0 or 1.
-      Usage: under the column, `data_tests:` then a list item `- zero_or_one`.
+      Usage: under the column, `data_tests:` then a list item `- zero_or_one:` with `config:` and `severity: warn` under it.
 
   - name: test_not_negative
     description: >
       Warns for each row where the column is below zero.
       NULL passes; add not_null to forbid it.
       Arguments: none besides the column.
-      Usage: under the column, `data_tests:` then a list item `- not_negative`.
+      Usage: under the column, `data_tests:` then a list item `- not_negative:` with `config:` and `severity: warn` under it.
 
   - name: test_within_range
     description: >
@@ -43,7 +43,8 @@ macros:
       NULL passes; add not_null to forbid it.
       Arguments: `min_value` and `max_value`, plain numbers.
       Usage: under the column, `data_tests:` then a list item `- within_range:` with
-      `arguments:`, `min_value: 48.6` and `max_value: 49.1` under it.
+      `arguments:`, `min_value: 48.6` and `max_value: 49.1` under it, then `config:` and
+      `severity: warn`.
 
   - name: test_unique_combination_of_columns
     description: >
@@ -52,4 +53,5 @@ macros:
       Arguments: `combination_of_columns`, the list of columns that make the grain, for example
       `[station_id, fetched_at]`.
       Usage, at model level: `data_tests:` then a list item `- unique_combination_of_columns:`
-      with `arguments:` and `combination_of_columns: [station_id, fetched_at]` under it.
+      with `arguments:` and `combination_of_columns: [station_id, fetched_at]` under it, then `config:` and
+      `severity: warn`.

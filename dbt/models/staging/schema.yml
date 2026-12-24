@@ -16,6 +16,8 @@ models:
       - unique_combination_of_columns:
           arguments:
             combination_of_columns: [station_id, fetched_at]
+          config:
+            severity: warn
     columns:
       - name: station_id
         description: >
@@ -72,25 +74,33 @@ models:
         description: >
           Bikes available to rent, all types. Never negative: not_negative warns.
         data_tests:
-          - not_negative
+          - not_negative:
+              config:
+                severity: warn
       - name: num_mechanical_available
         description: >
           Mechanical bikes available to rent. Read from the field mechanical of the
           source list num_bikes_available_types, by field name, not by list position.
           Mechanical plus ebike equals num_bikes_available (bike_types_add_up_to_total warns). Never negative: not_negative warns.
         data_tests:
-          - not_negative
+          - not_negative:
+              config:
+                severity: warn
       - name: num_ebike_available
         description: >
           Electric bikes available to rent. Read from the field ebike of the source list
           num_bikes_available_types, by field name, not by list position. Never negative: not_negative warns.
         data_tests:
-          - not_negative
+          - not_negative:
+              config:
+                severity: warn
       - name: num_docks_available
         description: >
           Free docks to return a bike. Never negative: not_negative warns.
         data_tests:
-          - not_negative
+          - not_negative:
+              config:
+                severity: warn
       - name: station_opening_hours
         description: >
           Opening hours as published by the feed. JSON, passed through unchanged.
@@ -120,6 +130,8 @@ models:
       - unique_combination_of_columns:
           arguments:
             combination_of_columns: [station_id, fetched_at]
+          config:
+            severity: warn
     columns:
       - name: station_id
         description: >
@@ -159,6 +171,8 @@ models:
               arguments:
                 min_value: 48.6
                 max_value: 49.1
+              config:
+                severity: warn
       - name: lon
         description: >
           Longitude of the station, in degrees (WGS84), decimal. Expected inside the
@@ -171,6 +185,8 @@ models:
               arguments:
                 min_value: 2.0
                 max_value: 2.7
+              config:
+                severity: warn
       - name: capacity
         description: >
           Total number of docks of the station, available or unavailable, as a whole number. Can be 0.
@@ -182,7 +198,9 @@ models:
           - not_null:
               config:
                 severity: warn
-          - not_negative
+          - not_negative:
+              config:
+                severity: warn
       - name: station_opening_hours
         description: >
           Opening hours as published by the feed. JSON, passed through unchanged.

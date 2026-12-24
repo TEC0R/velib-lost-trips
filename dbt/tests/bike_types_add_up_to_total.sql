@@ -1,5 +1,4 @@
-{{ config(severity='warn') }}
-
+-- Severity (warn) is set in _singular_tests.yml.
 -- Mechanical + ebike must equal the all-types count. A third bike type, a renamed struct
 -- field or a null split (is distinct from catches NULLs) makes rows come back here.
 select

@@ -161,9 +161,10 @@ from source
 The DuckDB database (`dbt/velib.duckdb`) is local and ignored by git.
 
 Each layer lands in its own schema: `staging`, `intermediate` and `marts`, set in
-[dbt/dbt_project.yml](dbt/dbt_project.yml). Rule: `dbt_project.yml` is the skeleton only
-(paths, layers and the `+schema` each layer lands in); materializations, other configs,
-descriptions, columns and tests live in that layer's `schema.yml` (and in the test files).
+[dbt/dbt_project.yml](dbt/dbt_project.yml). Rule: `dbt_project.yml` holds the skeleton
+(paths, layers, `+schema`) plus tool settings under `flags:`, never a model or test config;
+materializations, other configs, descriptions, columns and tests live in that layer's
+`schema.yml` (and in the test properties `.yml`).
 
 ## Reusable data tests
 
@@ -173,12 +174,17 @@ described in [dbt/tests/generic/_generic_tests.yml](dbt/tests/generic/_generic_t
 writing a test inline in a properties file, reuse one of them or add a new generic test
 there, with its entry in that file. `zero_or_one` is in the glossary and not used for now.
 
-Rule: tests warn and never fail the build. Severity is set in each generic test definition
-(`{{ config(severity='warn') }}` inside the `{% test %}` block), in each singular test file,
-and on each use of a built-in test (`not_null`, `unique`, `relationships`,
-`accepted_values`) with `config:` then `severity: warn` in the `schema.yml`. Not in
-`dbt_project.yml`. Read the warnings in the dbt output: the `WARN` lines and the final
-summary of `dbt build`.
+Rule: tests warn and never fail the build. No `{{ config(...) }}` in any `.sql` file: every
+config lives in YAML. Severity is set on each use of a built-in or generic test
+(`not_null`, `unique`, `relationships`, `accepted_values`, `not_negative`, `within_range`, …)
+with `config:` then `severity: warn` in the `schema.yml`; a generic test use without it
+errors. Singular tests are declared in
+[dbt/tests/_singular_tests.yml](dbt/tests/_singular_tests.yml) with `config:` then
+`severity: warn`. Not in `dbt_project.yml`. Read the warnings in the dbt output: the `WARN`
+lines and the final summary of `dbt build`.
+
+`flags: partial_parse: false` in `dbt/dbt_project.yml` keeps dbt 1.12.8 from dropping the
+severity of the singular tests after a `.sql` edit.
 
 Naming: a generic test is named after what the column must be, like dbt's `not_null`
 (`zero_or_one`, `not_negative`); a singular test (`dbt/tests/*.sql`) says the rule it checks

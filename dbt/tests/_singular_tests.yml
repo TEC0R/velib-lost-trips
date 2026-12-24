@@ -1,0 +1,20 @@
+version: 2
+
+# Properties of the project's singular tests (dbt/tests/*.sql). Severity lives here, never in
+# a `{{ config(...) }}` in the SQL file: every test warns and never fails the build.
+# `flags: partial_parse: false` in dbt_project.yml keeps dbt 1.12.8 from dropping this severity.
+
+data_tests:
+  - name: bike_types_add_up_to_total
+    description: >
+      Warns for each station snapshot where mechanical plus electric bikes differ from the
+      all-types count (stg_station_status).
+    config:
+      severity: warn
+
+  - name: bikes_and_docks_fit_station_capacity
+    description: >
+      Warns for each station whose bikes plus free docks exceeded its capacity in the last
+      24 hours of snapshots, against the latest station_information snapshot.
+    config:
+      severity: warn
