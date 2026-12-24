@@ -3,7 +3,9 @@
 The feed only shows the present state of the stations: a snapshot that is not
 taken is lost for good. Each run writes one file, partitioned by UTC day:
 
-    raw/<feed>/date=YYYY-MM-DD/HHMMSS.parquet
+    raw/<feed>/date=YYYY-MM-DD/YYYYMMDDTHHMMSSZ.parquet
+
+The file name repeats the UTC date, so it stays unique even outside its folder.
 
 Usage: python collector/collect.py station_status|station_information [--root .]
 """
@@ -85,7 +87,7 @@ def main() -> None:
         / "raw"
         / args.feed
         / f"date={fetched_at:%Y-%m-%d}"
-        / f"{fetched_at:%H%M%S}.parquet"
+        / f"{fetched_at:%Y%m%dT%H%M%SZ}.parquet"
     )
     rows = write_parquet(payload, fetched_at, out)
     print(f"{rows} stations written to {out} ({out.stat().st_size} bytes)")
