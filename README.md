@@ -15,6 +15,9 @@ trips would that save?** The answer goes from raw data to a daily rebalancing li
 
 The [scoping note](docs/scoping-note.md) defines the two metrics, lost trips at empty
 stations and detours at full ones, with their scope and limits.
+The [episode rules](docs/episode-rules.md) fix the grain, key, opening and closing rules of
+the empty and full station episodes that the intermediate layer will build, and list the
+three questions the owner decided on 24 December 2026.
 
 ## Where the data comes from
 
