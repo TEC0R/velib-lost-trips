@@ -85,7 +85,15 @@ uv pip install --python .venv/bin/python -r dbt/requirements.txt
 cd dbt                                     # dbt finds profiles.yml here
 ../.venv/bin/dbt debug
 ../.venv/bin/dbt source freshness
+../.venv/bin/dbt test --select source:velib       # source checks: flags are 0 or 1
+../.venv/bin/dbt build --select stg_station_status  # builds the staging view and runs its tests
 ```
+
+`stg_station_status` is the staging view of `velib.station_status`: one row per station
+per snapshot, renamed and cast, nothing filtered. Its tests are described in
+`dbt/models/staging/schema.yml`; the check that a station exists in `station_information`
+only warns, because a station opened during the day appears there at the next daily
+snapshot.
 
 The DuckDB database (`dbt/velib.duckdb`) is local and ignored by git.
 

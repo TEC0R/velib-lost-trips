@@ -1,4 +1,120 @@
 # Properties of the staging models: descriptions, columns and tests.
 version: 2
 
-models: []
+unit_tests:
+  # The bike split reads struct fields by name: the list order is reversed in the second row.
+  - name: stg_station_status_splits_bike_types_by_field_name
+    model: stg_station_status
+    given:
+      # SQL fixture: the source is read in place from Parquet, so it has no relation whose
+      # column types dbt could read for a dict fixture
+      - input: source('velib', 'station_status')
+        format: sql
+        rows: |
+          select
+            1::bigint as station_id, null::varchar as stationCode, 1::bigint as is_installed,
+            1::bigint as is_renting, 1::bigint as is_returning, 5::bigint as num_bikes_available,
+            [{'mechanical': 3::bigint, 'ebike': null::bigint}, {'mechanical': null::bigint, 'ebike': 2::bigint}] as num_bikes_available_types,
+            0::bigint as num_docks_available, null::json as station_opening_hours,
+            0::bigint as last_reported, null::timestamptz as fetched_at, null::timestamptz as feed_last_updated
+          union all
+          select
+            2::bigint, null::varchar, 1::bigint, 1::bigint, 1::bigint, 7::bigint,
+            [{'mechanical': null::bigint, 'ebike': 4::bigint}, {'mechanical': 3::bigint, 'ebike': null::bigint}],
+            0::bigint, null::json, 0::bigint, null::timestamptz, null::timestamptz
+    expect:
+      rows:
+        - {station_id: 1, num_bikes_available: 5, num_mechanical_available: 3, num_ebike_available: 2}
+        - {station_id: 2, num_bikes_available: 7, num_mechanical_available: 3, num_ebike_available: 4}
+
+models:
+  - name: stg_station_status
+    description: >
+      One row per station per snapshot (every 5 minutes), identified by station_id and
+      fetched_at together. Not by last_reported_at, which repeats while a station sends
+      nothing new. Staging of the source velib.station_status: renames and casts only,
+      no filter and no deduplication, so near-duplicate snapshots are still here. Drops the
+      camelCase duplicates of the bike and dock counts and the Hive partition column date
+      (UTC day of fetched_at; the business day is cut in Paris time later).
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [station_id, fetched_at]
+    columns:
+      - name: station_id
+        description: >
+          Station identifier in the feed, part of the key with fetched_at. Joins
+          station_information.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: source('velib', 'station_information')
+                field: station_id
+              config:
+                # a station opened during the day appears in station_information only
+                # at the next daily snapshot, so an orphan is a warning, not an error
+                severity: warn
+      - name: fetched_at
+        description: >
+          UTC time the collector took the snapshot, part of the key with station_id.
+          Timestamp with time zone.
+        data_tests:
+          - not_null
+      - name: station_code
+        description: >
+          Station code shown on the terminal, as text. Renamed from stationCode.
+      - name: is_installed
+        description: >
+          True if the station is installed. Cast from the source 0/1 flag; the source
+          test accepts only 0 and 1.
+        data_tests:
+          - not_null
+      - name: is_renting
+        description: >
+          True if the station rents bikes. Cast from the source 0/1 flag; the source
+          test accepts only 0 and 1.
+        data_tests:
+          - not_null
+      - name: is_returning
+        description: >
+          True if the station accepts returns. Cast from the source 0/1 flag; the source
+          test accepts only 0 and 1.
+        data_tests:
+          - not_null
+      - name: num_bikes_available
+        description: >
+          Bikes available to rent, all types. Never negative.
+        data_tests:
+          - non_negative
+      - name: num_mechanical_available
+        description: >
+          Mechanical bikes available to rent. Read from the field mechanical of the
+          source list num_bikes_available_types, by field name, not by list position.
+          Mechanical plus ebike equals num_bikes_available (tested). Never negative.
+        data_tests:
+          - non_negative
+      - name: num_ebike_available
+        description: >
+          Electric bikes available to rent. Read from the field ebike of the source list
+          num_bikes_available_types, by field name, not by list position. Never negative.
+        data_tests:
+          - non_negative
+      - name: num_docks_available
+        description: >
+          Free docks to return a bike. Never negative.
+        data_tests:
+          - non_negative
+      - name: station_opening_hours
+        description: >
+          Opening hours as published by the feed. JSON, passed through unchanged.
+          Nullable: <data: in which cases does the feed fill it?>.
+      - name: last_reported_at
+        description: >
+          Time of the station's last report (station clock, can be years old, and repeats
+          while the station sends nothing new). Cast from the epoch seconds
+          last_reported; timestamp with time zone, no filter.
+      - name: feed_last_updated
+        description: >
+          Time the publisher last refreshed the feed. Timestamp with time zone, passed
+          through unchanged.
