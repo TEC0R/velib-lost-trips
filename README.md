@@ -68,6 +68,16 @@ two snapshots has happened in normal running): act on two red runs in a row.
 Test it by hand: Actions tab, `watchdog`, Run workflow, set max age to `0`. The run turns
 red with the age and the last snapshot in its log.
 
+Every file of a feed must have the same columns, in the same order, with the same types,
+or the dbt glob over `raw/<feed>/` breaks. The collector holds that contract in
+`CONTRACT` ([collect.py](collector/collect.py)) and checks each snapshot before writing
+it. A column removed, added or retyped by the API makes the run exit with code 2 and
+write nothing, so the `collect` run turns red and GitHub e-mails the owner. That snapshot
+is lost for good, and so is each following one until the contract is updated to the new
+schema, in the same change as the dbt staging model: at the 5-minute cadence, up to 12
+`station_status` snapshots an hour. A visible gap is better than a file that breaks the
+glob.
+
 Files are partitioned by UTC day:
 
 ```
