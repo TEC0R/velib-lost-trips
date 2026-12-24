@@ -23,8 +23,15 @@ bikes available (mechanical and electric), free docks, and whether the station r
 and returns. It keeps no history. A snapshot that is not taken is lost for good, so
 collection started on 24 December 2026, before anything else was built.
 
-The snapshots stay under the publisher's open-data licence, with attribution to
-Velib' Metropole.
+### Licence of the data
+
+The feed is published under the
+[Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/summary/), as
+stated on its [data.gouv.fr page](https://www.data.gouv.fr/datasets/velib-velos-et-bornes-disponibilite-temps-reel).
+The snapshots in `raw/`, and any database derived from them and published here, are
+therefore also under the ODbL.
+
+Data: © Smovengo / Syndicat Autolib' Vélib' Métropole.
 
 ## What runs today
 
