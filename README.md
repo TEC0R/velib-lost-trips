@@ -36,8 +36,8 @@ A GitHub Actions workflow ([collect.yml](.github/workflows/collect.yml)) runs
 Files are partitioned by UTC day:
 
 ```
-raw/station_status/date=2026-12-24/101500.parquet
-raw/station_information/date=2026-12-24/031700.parquet
+raw/station_status/date=2026-12-24/20261224T101500Z.parquet
+raw/station_information/date=2026-12-24/20261224T031700Z.parquet
 ```
 
 Each row keeps every column of the feed, plus `fetched_at` (when the snapshot was
