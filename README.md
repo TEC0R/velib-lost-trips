@@ -1,0 +1,69 @@
+# velib-lost-trips
+
+How many Velib' trips are lost because a station has no bike or no free dock,
+and which stations should be rebalanced each morning to win them back.
+
+## The story
+
+Velib' is Paris's bike-sharing network: about 1,500 stations. At rush hour, a rider
+who finds their station empty, or a full station at the end of the ride, often gives
+up. Each of those moments is a trip the operator loses.
+
+This project treats the operator as a client. The question is: **which stations
+should the rebalancing teams refill or empty before the morning peak, and how many
+trips would that save?** The answer goes from raw data to a daily rebalancing list.
+
+## Where the data comes from
+
+The Velib' Metropole open-data feed (GBFS) gives the present state of every station:
+bikes available (mechanical and electric), free docks, and whether the station rents
+and returns. It keeps no history. A snapshot that is not taken is lost for good, so
+collection started on 24 December 2026, before anything else was built.
+
+The snapshots stay under the publisher's open-data licence, with attribution to
+Velib' Metropole.
+
+## What runs today
+
+A GitHub Actions workflow ([collect.yml](.github/workflows/collect.yml)) runs
+[collect.py](collector/collect.py):
+
+| Feed | When | What one run writes |
+|---|---|---|
+| `station_status` | every 5 minutes | one Parquet file, one row per station (about 1,500 rows, 24 KB) |
+| `station_information` | once a day, 03:17 UTC | one Parquet file: name, position, capacity |
+
+Files are partitioned by UTC day:
+
+```
+raw/station_status/date=2026-12-24/101500.parquet
+raw/station_information/date=2026-12-24/031700.parquet
+```
+
+Each row keeps every column of the feed, plus `fetched_at` (when the snapshot was
+taken) and `feed_last_updated` (when the publisher last refreshed the feed).
+`last_reported` is the station's own clock, not the snapshot time.
+
+Read everything collected so far with DuckDB:
+
+```sql
+select date, count(*) as station_rows
+from 'raw/station_status/*/*.parquet'
+group by date
+order by date;
+```
+
+Known limits: GitHub may delay or skip scheduled runs, so gaps are expected; a failed
+run writes nothing rather than a fake snapshot.
+
+## What comes next
+
+1. An Airflow DAG: load the snapshots incrementally, add the weather, then refresh
+   the dbt models.
+2. A dbt project in layers (staging, intermediate, marts), with tests, unit tests and
+   contracts, run on DuckDB and BigQuery.
+3. Volume handling: about 440,000 rows a day, partitions, incremental models, bytes
+   scanned measured.
+4. A semantic layer: the "empty station at peak hour" rate defined once.
+5. The deliverables: a scoping note, a dashboard, a daily rebalancing list, and a
+   five-page readout with three recommendations.
