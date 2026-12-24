@@ -1,0 +1,9 @@
+# No secret here: the target is a local DuckDB file, ignored by git.
+# dbt finds this file because it is run from the dbt/ folder.
+velib_lost_trips:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: velib.duckdb
+      threads: 4
