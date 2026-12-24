@@ -1,8 +1,9 @@
 name: collect
 
 # One Velib' snapshot every 5 minutes, station descriptions once a day.
-# GitHub may delay or skip scheduled runs under load: gaps are expected and
-# visible in the data (one file per run).
+# An external scheduler calls workflow_dispatch every 5 minutes; GitHub's own
+# cron below stays as a backup, since it may delay or skip runs under load.
+# When both fire close together, the guard step skips the second snapshot.
 on:
   schedule:
     - cron: "*/5 * * * *"  # station_status
@@ -38,18 +39,37 @@ jobs:
             collector
             .github
 
-      - uses: actions/setup-python@v5
+      # Two triggers (external scheduler and GitHub cron) can fire minutes apart.
+      # Skip station_status when the last commit on main is a station_status
+      # snapshot less than 3 minutes old.
+      - name: Skip if a snapshot was taken less than 3 minutes ago
+        id: guard
+        run: |
+          last_subject=$(git log -1 --format=%s)
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          if [ "$FEED" = station_status ] \
+            && [[ "$last_subject" == "data: station_status"* ]] \
+            && [ "$age" -lt 180 ]; then
+            echo "Last station_status snapshot was ${age}s ago: skipping this run."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: collector/requirements.txt
 
-      - run: pip install -r collector/requirements.txt
+      - if: steps.guard.outputs.skip != 'true'
+        run: pip install -r collector/requirements.txt
 
       - name: Collect
+        if: steps.guard.outputs.skip != 'true'
         run: python collector/collect.py "$FEED"
 
       - name: Commit and push
+        if: steps.guard.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
