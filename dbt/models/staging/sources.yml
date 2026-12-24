@@ -53,14 +53,38 @@ sources:
             description: UTC day of the snapshot, from the date= folder (Hive partition).
 
       - name: station_information
-        description: One row per station per daily snapshot (03:17 UTC).
+        description: >
+          One row per station per daily snapshot, started once a day at 04:17 Europe/Paris
+          (03:17 UTC in winter, 02:17 UTC in summer) by the external scheduler. The feed
+          keeps no history: a snapshot that was not taken is lost.
         config:
           freshness:
             warn_after: {count: 26, period: hour}
         columns:
           - name: station_id
-            description: Station identifier in the feed.
+            description: Station identifier in the feed (joined by station_status).
+          - name: stationCode
+            description: Station code shown on the terminal, as text.
+          - name: name
+            description: Station name, as text.
+          - name: lat
+            description: Latitude of the station, in degrees (WGS84), decimal.
+          - name: lon
+            description: Longitude of the station, in degrees (WGS84), decimal.
+          - name: capacity
+            description: Total number of docks of the station, available or unavailable, as a whole number.
+          - name: station_opening_hours
+            description: >
+              Opening hours as published by the feed, JSON.
+              Nullable: <data: in which cases does the feed fill it?>.
+          - name: rental_methods
+            description: >
+              List of payment methods accepted at the station, as text values.
+              Values: <data: which payment methods can the feed list?>.
+              Nullable: <data: which stations have no list?>.
           - name: fetched_at
             description: UTC time the collector took the snapshot.
+          - name: feed_last_updated
+            description: Time the publisher last refreshed the feed.
           - name: date
             description: UTC day of the snapshot, from the date= folder (Hive partition).

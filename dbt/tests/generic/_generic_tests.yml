@@ -36,6 +36,15 @@ macros:
       Arguments: none besides the column.
       Usage: under the column, `data_tests:` then a list item `- not_negative`.
 
+  - name: test_within_range
+    description: >
+      Warns for each row where the column is below `min_value` or above `max_value` (bounds
+      included, so a value equal to a bound passes).
+      NULL passes; add not_null to forbid it.
+      Arguments: `min_value` and `max_value`, plain numbers.
+      Usage: under the column, `data_tests:` then a list item `- within_range:` with
+      `arguments:`, `min_value: 48.6` and `max_value: 49.1` under it.
+
   - name: test_unique_combination_of_columns
     description: >
       Warns for each combination of the given columns that appears more than once.

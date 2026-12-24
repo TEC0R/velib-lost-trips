@@ -104,3 +104,96 @@ models:
         description: >
           Time the publisher last refreshed the feed. Timestamp with time zone, passed
           through unchanged.
+
+  - name: stg_station_information
+    description: >
+      One row per station per snapshot (daily), identified by station_id and fetched_at
+      together (unique_combination_of_columns and not_null on each part, all warn).
+      Staging of the source velib.station_information: renames and casts only, no filter
+      and no deduplication, so every snapshot of a station is still here and the
+      descriptive columns repeat from one snapshot to the next. Choosing the current
+      snapshot of a station is done later. Drops the Hive partition column date (UTC day
+      of fetched_at; the business day is cut in Paris time later).
+    config:
+      materialized: view
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [station_id, fetched_at]
+    columns:
+      - name: station_id
+        description: >
+          Station identifier in the feed, part of the key with fetched_at. Joined by
+          station_status.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: fetched_at
+        description: >
+          UTC time the collector took the snapshot, part of the key with station_id.
+          Timestamp with time zone.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: station_code
+        description: >
+          Station code shown on the terminal, as text. Renamed from stationCode.
+      - name: name
+        description: >
+          Station name as published by the feed, as text, passed through unchanged.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: lat
+        description: >
+          Latitude of the station, in degrees (WGS84), decimal. Expected inside the
+          Paris area, between 48.6 and 49.1: within_range warns outside it.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - within_range:
+              arguments:
+                min_value: 48.6
+                max_value: 49.1
+      - name: lon
+        description: >
+          Longitude of the station, in degrees (WGS84), decimal. Expected inside the
+          Paris area, between 2.0 and 2.7: within_range warns outside it.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - within_range:
+              arguments:
+                min_value: 2.0
+                max_value: 2.7
+      - name: capacity
+        description: >
+          Total number of docks of the station, available or unavailable, as a whole number. Can be 0.
+          Never negative: not_negative warns. For some stations it is below the bikes plus free
+          docks reported by station_status, seen since 2026-12-24, cause not separated: the
+          singular test bikes_and_docks_fit_station_capacity warns, so capacity is not a safe
+          upper bound.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+          - not_negative
+      - name: station_opening_hours
+        description: >
+          Opening hours as published by the feed. JSON, passed through unchanged.
+          Nullable: empty in every snapshot since 2026-12-24, so nothing to use yet.
+      - name: rental_methods
+        description: >
+          Payment methods accepted at the station, as a list of text values. Kept as a
+          list, not flattened. Values: `CREDITCARD` (seen since 2026-12-24).
+          Nullable: null for some stations, also installed ones, so a null list does not mean
+          the station is closed.
+      - name: feed_last_updated
+        description: >
+          Time the publisher last refreshed the feed. Timestamp with time zone, passed
+          through unchanged.

@@ -108,6 +108,7 @@ cd dbt                                     # dbt finds profiles.yml here
 ../.venv/bin/dbt debug
 ../.venv/bin/dbt source freshness
 ../.venv/bin/dbt build --select stg_station_status  # builds the staging view and runs its tests
+../.venv/bin/dbt build --select stg_station_information  # same for the station descriptions
 ```
 
 Where the checks sit: sources (`dbt/models/staging/sources.yml`) hold freshness only; the
@@ -123,6 +124,15 @@ warns on an orphan, which is expected for a few hours because a station opened d
 day appears there at the next daily snapshot. The three flags (`is_installed`,
 `is_renting`, `is_returning`) are cast strictly: only 0 and 1 become false and true, any
 other value becomes null and the `not_null` test warns.
+
+`stg_station_information` is the staging view of `velib.station_information`: one row per
+station per daily snapshot (name, position, capacity, payment methods), renamed and cast,
+nothing filtered and nothing deduplicated, so a station appears once per snapshot. Its key
+is `station_id` plus `fetched_at`; position is checked by `within_range` (inside the Paris
+area) and capacity by `not_negative`, both warnings. The singular test
+`bikes_and_docks_fit_station_capacity` also warns for each station whose bikes plus free
+docks exceeded its capacity in the last 24 hours (seen since 2026-12-24). Which snapshot
+is the current one for a station is decided later, in the intermediate layer.
 
 ### Staging model structure
 
